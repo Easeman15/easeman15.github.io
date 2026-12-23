@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking demo</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="demo.css">
+<style>
+.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; } .pick button { padding: 8px 6px; }
+.svc { display: grid; gap: 10px; } .svc button { justify-content: space-between; min-height: 60px; text-align: left; } .svc small { font-size: 15px; font-weight: 400; }
+.done { background: var(--olive); color: var(--cream); text-align: center; padding: 36px 24px; } .done .big { font: 400 56px/1 "DM Serif Display", serif; } .done button { border-color: var(--cream); color: var(--cream); }
+</style>
+</head>
+<body>
+<header><h1>Amina Hair Salon</h1><div class="tabs" role="group" aria-label="View"><button type="button" id="tC" aria-pressed="true">Customer</button><button type="button" id="tO" aria-pressed="false">Salon owner</button></div></header>
+<main id="cust" style="max-width:720px;margin:auto">
+  <section class="panel" id="book">
+    <h2>What do you want?</h2><div class="svc" id="svc"></div>
+    <div id="s2" style="display:grid;gap:14px" hidden><h2>Which day?</h2><div class="pick" id="days"></div></div>
+    <div id="s3" style="display:grid;gap:14px" hidden><h2>What time?</h2><div class="pick" id="times"></div><p class="soft" id="full" hidden>This day is full. Try another one.</p></div>
+    <form id="s4" style="display:grid;gap:14px" hidden><label>Your name <input id="name" maxlength="40" required></label><button class="main" id="go"></button></form>
+  </section>
+  <section class="panel done" id="ok" role="status" hidden></section>
+</main>
+<main id="own" style="max-width:720px;margin:auto" hidden><section class="panel"><h2 id="count"></h2><div id="list" style="display:grid;gap:18px"></div><p class="say" id="note" role="status"></p><div class="wrap"><button type="button" id="undo" hidden>Undo cancel</button><button type="button" id="reset">Start over</button></div></section></main>
+<footer><span>Early demo with sample data. It is saved in this browser only.</span><a href="index.html">Back to Paul Chettoh</a></footer>
+<script>
+const $ = id => document.getElementById(id), OPEN = 9 * 60, CLOSE = 17 * 60;
+const SV = [['Haircut', 30], ['Wash and style', 60], ['Braids', 120]];
+const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const date = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const days = () => { const r = [], d = new Date(); d.setHours(0, 0, 0, 0); if (new Date().getHours() >= 16) d.setDate(d.getDate() + 1); while (r.length < 6) { if (d.getDay()) r.push(key(d)); d.setDate(d.getDate() + 1); } return r; };
+const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const nice = k => date(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const fresh = () => { const d = days(); return [{ d: d[0], t: 540, s: 2, n: 'Fatuma' }, { d: d[0], t: 780, s: 0, n: 'Grace' }, { d: d[1], t: 600, s: 1, n: 'Sara' }, { d: d[1], t: 900, s: 2, n: 'Neema' }]; };
+let B = fresh(), P = {}, gone = null;
+try { const d = JSON.parse(localStorage.getItem('demo-booking')); if (Array.isArray(d)) B = d.filter(b => b.d >= key(new Date())); } catch {}
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const btn = (x, on, f) => { const b = el('button', '', x); b.type = 'button'; b.setAttribute('aria-pressed', on); b.onclick = f; return b; };
+const free = (d, s) => { const r = [], len = SV[s][1], n = new Date(), min = d === key(n) ? n.getHours() * 60 + n.getMinutes() : 0; for (let t = OPEN; t + len <= CLOSE; t += 30) if (t > min && !B.some(b => b.d === d && t < b.t + SV[b.s][1] && b.t < t + len)) r.push(t); return r; };
+function draw() {
+  try { localStorage.setItem('demo-booking', JSON.stringify(B)); } catch {}
+  $('svc').replaceChildren(...SV.map(([n, m], i) => { const b = btn('', P.s === i, () => { P = { s: i, d: P.d }; draw(); }); b.append(el('span', '', n), el('small', '', m < 60 ? m + ' min' : m / 60 + (m > 60 ? ' hours' : ' hour'))); return b; }));
+  $('s2').hidden = P.s == null; $('s3').hidden = P.s == null || !P.d; $('s4').hidden = P.t == null;
+  if (P.s != null) $('days').replaceChildren(...days().map(k => btn(date(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }), P.d === k, () => { P.d = k; delete P.t; draw(); })));
+  if (P.s != null && P.d) { const f = free(P.d, P.s); $('full').hidden = f.length > 0; $('times').replaceChildren(...f.map(t => btn(hm(t), P.t === t, () => { P.t = t; draw(); }))); }
+  if (P.t != null) $('go').textContent = 'Book ' + hm(P.t);
+  $('count').textContent = B.length === 1 ? '1 booking' : B.length + ' bookings';
+  $('list').replaceChildren(...[...new Set(B.map(b => b.d))].sort().map(k => { const g = el('div'); g.append(el('h3', '', nice(k)), ...B.filter(b => b.d === k).sort((a, b) => a.t - b.t).map(b => { const r = el('div', 'line'); r.style.alignItems = 'center'; const x = el('button', '', 'Cancel'); x.setAttribute('aria-label', 'Cancel ' + b.n); x.onclick = () => { gone = b; B = B.filter(q => q !== b); $('note').textContent = b.n + ' is cancelled. The time is free again.'; draw(); }; r.append(el('span', '', hm(b.t) + '  ' + b.n + ', ' + SV[b.s][0].toLowerCase()), x); return r; })); return g; }));
+  $('undo').hidden = !gone || B.some(b => b.d === gone.d && gone.t < b.t + SV[b.s][1] && b.t < gone.t + SV[gone.s][1]);
+}
+$('s4').onsubmit = e => { e.preventDefault(); const n = $('name').value.trim(); if (!n || !free(P.d, P.s).includes(P.t)) return draw(); B.push({ d: P.d, t: P.t, s: P.s, n });
+  const again = el('button', '', 'Book another time'); again.onclick = () => { $('ok').hidden = true; $('book').hidden = false; };
+  $('ok').replaceChildren(el('h2', '', 'You are booked, ' + n + '!'), el('p', 'big', hm(P.t)), el('p', '', nice(P.d)), el('p', '', SV[P.s][0]), again); $('ok').hidden = false; $('book').hidden = true; P = {}; $('name').value = ''; draw(); scrollTo(0, 0); };
+const show = o => { $('cust').hidden = o; $('own').hidden = !o; $('tC').setAttribute('aria-pressed', !o); $('tO').setAttribute('aria-pressed', o); };
+$('tC').onclick = () => show(false); $('tO').onclick = () => show(true);
+$('undo').onclick = () => { B.push(gone); gone = null; $('note').textContent = ''; draw(); };
+$('reset').onclick = () => { B = fresh(); P = {}; gone = null; $('note').textContent = ''; draw(); };
+draw();
+</script>
+</body>
+</html>

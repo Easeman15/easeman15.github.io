@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp catalogue demo</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600;700&display=swap">
+<style>
+:root { --beige: #efe4d2; --cream: #fbf7ef; --caramel: #d9a566; --olive: #4a5a3c; --brown: #2b1f18; --soft: #5c4a3d; --line: #dccdb4; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--beige); color: var(--brown); font: 18px/1.5 "DM Sans", sans-serif; }
+h1, h2, h3 { font-family: "DM Serif Display", serif; font-weight: 400; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(34px, 5vw, 48px); overflow-wrap: anywhere; } h2 { font-size: 30px; } h3 { font-size: 24px; }
+p { margin: 0; }
+header, main, footer { padding: 24px max(20px, calc((100% - 1120px) / 2)); }
+header { background: var(--olive); color: var(--cream); display: grid; gap: 14px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+button, .order { min-height: 48px; padding: 8px 18px; border: 2px solid var(--brown); border-radius: 12px; background: transparent; color: var(--brown); font: 700 17px/1.2 "DM Sans", sans-serif; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.tabs button { border-color: var(--cream); color: var(--cream); }
+.tabs button[aria-pressed=true] { background: var(--cream); color: var(--brown); }
+.main { background: var(--olive); border-color: var(--olive); color: var(--cream); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--caramel); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+.item, .panel { background: var(--cream); border-radius: 20px; padding: 16px; }
+.panel { padding: 24px; display: grid; gap: 14px; }
+.item { display: grid; gap: 8px; align-content: start; }
+.pic { aspect-ratio: 4 / 3; border-radius: 12px; background: var(--beige); overflow: hidden; display: grid; place-items: center; }
+.pic img { width: 100%; height: 100%; object-fit: cover; } .pic svg { width: 62%; height: auto; }
+.item h3, .row b { overflow-wrap: anywhere; }
+.gone { opacity: .6; }
+.count { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; font-weight: 700; }
+.count button { padding: 0; font-size: 22px; }
+.line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.total { font-size: 22px; font-weight: 700; border: 0; }
+.row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 110px 90px auto; gap: 12px; align-items: end; padding: 14px 0; border-top: 1px solid var(--line); }
+.row .pic { width: 56px; aspect-ratio: 1; } .row b { align-self: center; }
+label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+input, select { width: 100%; min-height: 48px; padding: 0 12px; border: 2px solid var(--brown); border-radius: 12px; background: #fff; color: var(--brown); font: 17px "DM Sans", sans-serif; }
+input[type=file] { padding: 9px 12px; font-size: 15px; }
+.new { border: 2px solid var(--caramel); border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+.pair { display: flex; flex-wrap: wrap; gap: 8px; }
+.soft { color: var(--soft); font-size: 16px; } .say { font-weight: 600; min-height: 27px; }
+footer { background: var(--brown); color: var(--cream); display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; } footer a { color: inherit; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .goods { grid-template-columns: 1fr 1fr; gap: 12px; } .item { padding: 12px; } .item h3 { font-size: 20px; } .count { grid-template-columns: 44px 1fr 44px; } .panel { padding: 20px 16px; } .row { grid-template-columns: 56px 1fr 1fr; } .row b { grid-column: 2 / -1; } .row label:first-of-type { grid-column: 1 / 3; } .row .x { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="shop"></h1>
+  <div class="tabs" role="group" aria-label="View">
+    <button type="button" id="tabC" aria-pressed="true">Customer</button>
+    <button type="button" id="tabO" aria-pressed="false">Shop owner</button>
+  </div>
+</header>
+
+<main id="customer" class="two">
+  <div class="goods" id="goods"></div>
+  <aside class="panel">
+    <h2>Your order</h2>
+    <div id="cart"></div>
+    <a class="order main" id="order" target="_blank" rel="noopener" hidden>Order on WhatsApp</a>
+    <p class="soft" id="hint"></p>
+    <p class="say" id="sent" role="status"></p>
+  </aside>
+</main>
+
+<main id="owner" class="two" hidden>
+  <div style="display:grid;gap:24px">
+    <section class="panel"><h2>Orders</h2><div id="orders" style="display:grid;gap:12px"></div></section>
+    <section class="panel"><h2>Products</h2><div id="rows"></div><p class="say" id="note" role="status"></p><button type="button" id="undo" hidden>Undo remove</button></section>
+  </div>
+  <div style="display:grid;gap:24px">
+    <form class="panel" id="add"><h2>Add a product</h2>
+      <label>Name <input id="aName" maxlength="40" required></label>
+      <label>Price <input id="aPrice" type="number" min="0" step="any" required></label>
+      <label>How many? <input id="aQty" type="number" min="0" step="1" value="10" required></label>
+      <label>Photo (optional) <input id="aPic" type="file" accept="image/*"></label>
+      <button class="main">Add product</button></form>
+    <section class="panel"><h2>Your shop</h2>
+      <label>Shop name <input id="sName" maxlength="40"></label>
+      <label>WhatsApp number, with country code <input id="sNum" inputmode="tel" placeholder="255 700 000 000"></label>
+      <label>Currency <select id="sCur"><option>TSh</option><option>KSh</option><option>DKK</option><option>EUR</option><option>USD</option></select></label>
+      <button type="button" id="reset">Start over</button></section>
+  </div>
+</main>
+<footer><span>Demo with sample products. It is saved in this browser only.</span><a href="index.html">Back to Paul Chettoh</a></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const K = '#2b1f18', svg = x => `<svg viewBox="0 0 120 100" fill="none" stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${x}</svg>`;
+const art = {
+  sugar: svg('<path d="M34 24h52l6 68H28z" fill="#fff"/><path d="M34 24l6-14h40l6 14z" fill="#c8955a"/><path d="M42 50h36v22H42z" fill="#efc98f"/>'),
+  rice: svg('<path d="M30 30c-10 20-10 48-2 62h64c8-14 8-42-2-62z" fill="#e6cda6"/><path d="M30 30c10-8 14-14 14-22h32c0 8 4 14 14 22z" fill="#4a5a3c"/><path d="M50 62c4-8 8-8 10 0M62 70c4-8 8-8 10 0M48 76c4-8 8-8 10 0"/>'),
+  oil: svg('<path d="M50 8h20v14l12 16v46a8 8 0 0 1-8 8H46a8 8 0 0 1-8-8V38l12-16z" fill="#eec35f"/><path d="M50 8h20v10H50z" fill="#b5573c"/><path d="M38 52h44v22H38z" fill="#fff"/>'),
+  soap: svg('<rect x="18" y="38" width="84" height="44" rx="16" fill="#a9b795"/><rect x="34" y="50" width="52" height="20" rx="8" fill="#c9d3b8"/><circle cx="84" cy="20" r="9" fill="#fff"/><circle cx="64" cy="14" r="5" fill="#fff"/>'),
+  tea: svg('<path d="M24 34h60v34a20 20 0 0 1-20 20H44a20 20 0 0 1-20-20z" fill="#b5573c"/><path d="M84 42h8a10 10 0 0 1 0 22h-8"/><path d="M42 22c-6-6 6-8 0-14M62 22c-6-6 6-8 0-14"/>'),
+  bread: svg('<path d="M12 84V56c0-22 20-32 48-32s48 10 48 32v28z" fill="#a8693a"/><path d="M36 42l10 18M56 38l10 20M76 40l8 16" stroke="#f3d9ae" stroke-width="6"/>'),
+  box: svg('<path d="M22 34h76v54H22z" fill="#e6cda6"/><path d="M22 34l12-18h52l12 18z" fill="#c8955a"/><path d="M60 16v36"/>')
+};
+const fresh = () => ({ shop: 'Mama Neema Shop', num: '', cur: 'TSh', next: 7, orderNo: 1, cart: {}, orders: [], goods: [
+  { id: 1, name: 'Sugar, 1 kg', price: 3000, qty: 6, pic: 'sugar' }, { id: 2, name: 'Rice, 5 kg', price: 15000, qty: 24, pic: 'rice' },
+  { id: 3, name: 'Cooking oil, 1 L', price: 6500, qty: 3, pic: 'oil' }, { id: 4, name: 'Soap bar', price: 1500, qty: 41, pic: 'soap' },
+  { id: 5, name: 'Tea, 100 g', price: 2000, qty: 18, pic: 'tea' }, { id: 6, name: 'Fresh bread', price: 1800, qty: 0, pic: 'bread' } ] });
+let S = fresh(), removed = null;
+try { const d = JSON.parse(localStorage.getItem('easeman-catalogue')); if (d && Array.isArray(d.goods)) S = { ...fresh(), ...d }; } catch {}
+const save = () => { try { localStorage.setItem('easeman-catalogue', JSON.stringify(S)); return true; } catch { return false; } };
+const money = n => (Math.round(n * 100) / 100).toLocaleString('en-US') + ' ' + S.cur;
+const find = id => S.goods.find(g => g.id === +id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const btn = (text, id, label, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.id = id; if (label) b.setAttribute('aria-label', label); b.onclick = () => { fn(); draw(); $(id)?.focus({ preventScroll: true }); }; return b; };
+const picture = g => { const p = el('div', 'pic'); if (art[g.pic]) p.innerHTML = art[g.pic]; else { const i = el('img'); i.src = g.pic; i.alt = ''; p.append(i); } return p; };
+const lines = () => Object.entries(S.cart).map(([id, n]) => ({ g: find(id), n })).filter(x => x.g && x.n > 0);
+
+function draw() {
+  for (const id in S.cart) { const g = find(id); S.cart[id] = g ? Math.min(S.cart[id], g.qty) : 0; if (!S.cart[id]) delete S.cart[id]; }
+  save();
+  $('shop').textContent = S.shop || 'My shop';
+  // customer
+  $('goods').replaceChildren(...S.goods.map(g => {
+    const n = S.cart[g.id] || 0, c = el('article', 'item' + (g.qty ? '' : ' gone'));
+    c.append(picture(g), el('h3', '', g.name), el('p', '', money(g.price)));
+    if (!g.qty) c.append(el('p', 'soft', 'Sold out'));
+    else if (!n) c.append(btn('Add', 'p' + g.id, 'Add ' + g.name, () => { S.cart[g.id] = 1; }));
+    else { const k = el('div', 'count'), plus = btn('+', 'p' + g.id, 'One more ' + g.name, () => { S.cart[g.id] = n + 1; }); plus.disabled = n >= g.qty; k.append(btn('−', 'm' + g.id, 'One less ' + g.name, () => { S.cart[g.id] = n - 1; }), el('span', '', n), plus); c.append(k); }
+    return c;
+  }));
+  const L = lines(), sum = L.reduce((a, x) => a + x.n * x.g.price, 0);
+  $('cart').replaceChildren(...L.map(x => { const r = el('div', 'line'); r.append(el('span', '', x.n + ' × ' + x.g.name), el('span', '', money(x.n * x.g.price))); return r; }));
+  if (L.length) { const t = el('div', 'line total'); t.append(el('span', '', 'Total'), el('span', '', money(sum))); $('cart').append(t); }
+  $('order').hidden = !L.length;
+  $('hint').textContent = L.length ? 'WhatsApp opens with your order already written.' : 'Add something from the shop.';
+  const text = `Hi ${S.shop}, I'd like to order:\n` + L.map(x => `${x.n} x ${x.g.name} = ${money(x.n * x.g.price)}`).join('\n') + `\nTotal: ${money(sum)}`;
+  $('order').href = `https://wa.me/${S.num.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+  // owner
+  const open = S.orders.filter(o => o.st === 'new').length;
+  $('tabO').textContent = open ? `Shop owner (${open} new)` : 'Shop owner';
+  $('orders').replaceChildren(...(S.orders.length ? S.orders.map(o => {
+    const b = el('div', o.st === 'new' ? 'new' : 'line');
+    const what = o.items.map(i => i.n + ' × ' + i.name).join(', ');
+    if (o.st !== 'new') { b.append(el('span', '', `Order ${o.no}: ${what}`), el('b', '', o.st === 'ok' ? 'Confirmed' : 'Cancelled')); return b; }
+    const short = o.items.filter(i => !find(i.id) || find(i.id).qty < i.n);
+    b.append(el('b', '', 'Order ' + o.no), el('p', '', what), el('p', '', 'Total: ' + o.total));
+    if (short.length) b.append(el('p', 'soft', 'Not enough: ' + short.map(i => i.name).join(', ')));
+    const p = el('div', 'pair'), yes = btn('Confirm', 'ok' + o.no, '', () => { o.items.forEach(i => { find(i.id).qty -= i.n; }); o.st = 'ok'; }, 'main'); yes.disabled = short.length > 0;
+    p.append(yes, btn('Cancel', 'no' + o.no, '', () => { o.st = 'no'; })); b.append(p); return b;
+  }) : [el('p', 'soft', 'No orders yet. Order something as the customer, then come back here.')]));
+  $('rows').replaceChildren(...S.goods.map((g, i) => {
+    const r = el('div', 'row'), field = (t, k) => { const l = el('label', '', t), n = el('input'); n.type = 'number'; n.min = 0; n.step = k === 'qty' ? 1 : 'any'; n.id = k + g.id; n.value = g[k]; n.onchange = () => { const v = Math.max(0, +n.value || 0); g[k] = k === 'qty' ? Math.floor(v) : v; draw(); }; l.append(n); return l; };
+    r.append(picture(g), el('b', '', g.name), field('Price', 'price'), field('Stock', 'qty'), btn('Remove', 'x' + g.id, 'Remove ' + g.name, () => { removed = [i, g]; S.goods.splice(i, 1); $('note').textContent = g.name + ' removed.'; }, 'x')); return r;
+  }));
+  $('undo').hidden = !removed;
+  for (const [id, k] of [['sName', 'shop'], ['sNum', 'num'], ['sCur', 'cur']]) if (document.activeElement !== $(id)) $(id).value = S[k];
+}
+const show = o => { $('customer').hidden = o; $('owner').hidden = !o; $('tabC').setAttribute('aria-pressed', !o); $('tabO').setAttribute('aria-pressed', o); };
+$('tabC').onclick = () => show(false); $('tabO').onclick = () => show(true);
+$('order').onclick = () => {
+  const L = lines();
+  S.orders.unshift({ no: S.orderNo++, st: 'new', total: money(L.reduce((a, x) => a + x.n * x.g.price, 0)), items: L.map(x => ({ id: x.g.id, name: x.g.name, n: x.n })) });
+  S.orders.length = Math.min(S.orders.length, 20);
+  setTimeout(() => { S.cart = {}; $('sent').textContent = 'Order written. Open "Shop owner" to confirm it.'; draw(); }, 50);
+};
+$('undo').onclick = () => { S.goods.splice(removed[0], 0, removed[1]); removed = null; $('note').textContent = ''; draw(); };
+$('reset').onclick = () => { S = fresh(); removed = null; $('sent').textContent = $('note').textContent = ''; draw(); };
+$('sName').oninput = e => { S.shop = e.target.value; draw(); }; $('sNum').oninput = e => { S.num = e.target.value; draw(); }; $('sCur').onchange = e => { S.cur = e.target.value; draw(); };
+const shrink = file => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const k = Math.min(1, 480 / Math.max(i.width, i.height)), c = el('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(i.src); ok(c.toDataURL('image/jpeg', .8)); }; i.onerror = no; i.src = URL.createObjectURL(file); });
+$('add').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('aName').value.trim(); if (!name) return;
+  let pic = 'box', say = name + ' added.';
+  if ($('aPic').files[0]) try { pic = await shrink($('aPic').files[0]); } catch { say = name + ' added, but the photo could not be read.'; }
+  S.goods.push({ id: S.next++, name, price: +$('aPrice').value, qty: Math.floor(+$('aQty').value), pic });
+  if (!save()) { S.goods.at(-1).pic = 'box'; say = name + ' added without the photo, because this browser is full.'; }
+  e.target.reset(); $('note').textContent = say; draw();
+};
+draw();
+</script>
+</body>
+</html>

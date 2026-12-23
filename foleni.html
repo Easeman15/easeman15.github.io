@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foleni queue demo</title>
+<meta name="description" content="Demo of Foleni, a queue system where customers take a number on their phone.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#efe4d2;--card:#fbf7ef;--ink:#2b1f18;--soft:#5c4a3d;--line:#2b1f18;--thin:#dccdb4;--blue:#4a5a3c;--mango:#d9a566;--night:#2b1f18}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:'DM Serif Display',serif;font-weight:400;line-height:1.02;letter-spacing:0;margin:0}
+p{margin:0}button,input,select{font:600 16px 'DM Sans',system-ui,sans-serif}
+button{min-height:48px;padding:10px 18px;border:2px solid var(--line);border-radius:12px;background:transparent;color:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--mango);border-color:var(--mango);color:var(--night);font-weight:700}
+:focus-visible{outline:3px solid var(--mango);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding:20px max(20px,calc((100% - 1240px)/2)) 28px;display:grid;gap:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.row h1{font-size:clamp(30px,4vw,42px);margin-right:auto}
+header select,header button{min-height:44px;background:#fff;color:var(--night);border:0;border-radius:10px;padding:0 14px}
+header p{max-width:62ch}
+.tabs{display:none;gap:8px}.tabs button{flex:1;background:transparent;color:#fff;border:2px solid #fff;padding:0 6px}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--night)}.tabs button.dot::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mango);margin-left:8px}
+main{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr) minmax(0,370px);gap:24px;padding:32px max(20px,calc((100% - 1240px)/2)) 40px;align-items:start}
+section{display:grid;gap:12px}section>h2{font-size:22px}
+@media(max-width:1000px){.tabs{display:flex}main{grid-template-columns:minmax(0,1fr);max-width:600px;margin:auto;padding-top:22px}main>section:not(.on){display:none}}
+</style>
+<header>
+<div class="row"><h1>Foleni</h1>
+<button type="button" id="snd" aria-pressed="true"></button>
+<select id="lang" aria-label="Language"><option value="en">English</option><option value="sw">Kiswahili</option><option value="da">Dansk</option></select></div>
+<p data-t="intro"></p>
+<div class="tabs" role="group" aria-label="View"><button type="button" data-v="cust" data-t="tCust"></button><button type="button" data-v="scr" data-t="tScr"></button><button type="button" data-v="staff" data-t="tStaff"></button></div>
+</header>
+<main>
+<style>
+#phone{border:12px solid #1b1310;border-radius:40px;background:var(--card);color:var(--night);min-height:600px;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+#phone .bar{padding:20px 22px 14px;font-weight:700;border-bottom:1px solid #dccdb4;overflow-wrap:anywhere}
+#phone .in{padding:24px 22px;display:flex;flex-direction:column;gap:16px}
+#phone h2{font-size:32px}#phone button{border-color:var(--night);width:100%}#phone .go{border-color:var(--mango)}
+#phone .svc{background:var(--blue);color:#fff;border:0;min-height:76px;text-align:left;font-size:19px;padding:12px 20px}
+.tick{background:var(--blue);color:#fff;border-radius:22px;padding:22px;text-align:center;display:grid;gap:4px}.tick .num{font-size:108px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair div{border-top:3px solid var(--night);padding-top:8px;line-height:1.25}.pair b{display:block;font:400 34px/1.1 'DM Serif Display',serif}
+#phone.turn{background:var(--mango)}#phone.turn .bar{border-color:var(--night)}#phone.turn .tick{background:var(--night)}#phone.turn h2{font-size:44px}
+#phone .push{margin-top:auto}
+</style>
+<section id="cust" class="on"><h2 data-t="hCust"></h2><div id="phone" aria-live="polite"></div></section>
+<style>
+#tv{background:var(--night);color:#fff;border:10px solid #1b1310;border-radius:14px;overflow:hidden}
+#tv .hd{display:flex;justify-content:space-between;gap:12px;padding:16px 22px;font-weight:700;overflow-wrap:anywhere}
+.cnt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cnt div{padding:26px 14px;text-align:center;background:var(--blue)}.cnt div+div{border-left:4px solid var(--night)}
+.cnt .num{font-size:clamp(58px,7vw,96px);display:block;margin-top:6px}.cnt .hot{background:var(--mango);color:var(--night)}
+#tv .nx{padding:20px 22px;display:grid;gap:10px;min-height:128px;align-content:start}#tv .nx p:last-child{display:flex;flex-wrap:wrap;gap:8px 20px;font:400 30px/1.1 'DM Serif Display',serif}
+</style>
+<section id="scr"><h2 data-t="hScr"></h2><div id="tv"></div><p id="scrNote" data-t="scrNote" style="color:var(--soft)"></p></section>
+<style>
+#desk{border:3px solid var(--line);border-radius:16px;background:var(--card);padding:18px;display:grid;gap:18px}
+.ctr{display:grid;gap:10px;padding-bottom:18px;border-bottom:1px solid var(--thin)}.ctr .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.ctr .num{font-size:38px}
+.ctr .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ctr .three button{padding:6px 4px;font-size:15px}
+#list{margin:0;padding:0;list-style:none}#list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--thin)}#list b{min-width:52px}
+#desk label{display:grid;gap:6px;font-weight:700}#biz{width:100%;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer{background:var(--night);color:#fff;padding:24px max(20px,calc((100% - 1240px)/2));display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}footer a{color:#fff}
+</style>
+<section id="staff"><h2 data-t="hStaff"></h2><div id="desk"><div id="ctrs" style="display:grid;gap:18px"></div>
+<div><b id="wait"></b><ul id="list"></ul></div>
+<label><span data-t="biz"></span><input id="biz" maxlength="32"></label>
+<div class="foot"><button type="button" id="undo" data-t="undo"></button><button type="button" id="reset" data-t="reset"></button></div></div></section>
+</main>
+<footer><a href="index.html">Back to Paul Chettoh</a><span data-t="demo"></span><a href="https://www.instagram.com/easeman15/" target="_blank" rel="noopener">@easeman15</a></footer>
+<script>
+{
+const T={
+en:{intro:'Take a number as the customer, then call it as staff. All three screens follow along.',tCust:'Customer',tScr:'Screen',tStaff:'Staff',hCust:'Customer’s phone',hScr:'Waiting room screen',hStaff:'Staff desk',scrNote:'Put this view on a TV or tablet where people wait.',biz:'Business name',undo:'Undo',reset:'Start over',demo:'Demo with sample data. It runs in this browser only.',sOn:'Sound on',sOff:'Sound off',A:'See a nurse',B:'Collect medicine',pick:'What do you need today?',take:'Pick one to take a number.',yours:'Your number',ahead:'ahead of you',min:'min, about',wait:'You can leave the room. Keep this page open.',leave:'Leave the queue',turn:'It’s your turn',goto:'Go to counter',thanks:'Thanks for coming',again:'Take a new number',miss:'We called you, but you weren’t here',now:'Now serving',next:'Next',ctr:'Counter',none:'No one is waiting',call:'Call next',rec:'Call again',done:'Done',no:'No-show',waiting:'waiting',served:'served'},
+sw:{intro:'Chukua namba kama mteja, kisha iite kama mhudumu. Skrini zote tatu hubadilika pamoja.',tCust:'Mteja',tScr:'Skrini',tStaff:'Mhudumu',hCust:'Simu ya mteja',hScr:'Skrini ya kusubiria',hStaff:'Dawati la mhudumu',scrNote:'Weka ukurasa huu kwenye TV au tablet mahali watu wanaposubiri.',biz:'Jina la biashara',undo:'Tendua',reset:'Anza upya',demo:'Mfano wenye data za majaribio. Unafanya kazi kwenye kivinjari hiki tu.',sOn:'Sauti ipo',sOff:'Sauti imezimwa',A:'Kumwona muuguzi',B:'Kuchukua dawa',pick:'Unahitaji huduma gani leo?',take:'Chagua moja upate namba.',yours:'Namba yako',ahead:'mbele yako',min:'dakika, takriban',wait:'Unaweza kutoka nje. Acha ukurasa huu wazi.',leave:'Toka kwenye foleni',turn:'Ni zamu yako',goto:'Nenda dirisha namba',thanks:'Asante kwa kuja',again:'Chukua namba mpya',miss:'Tulikuita, lakini hukuwepo',now:'Anahudumiwa sasa',next:'Wanaofuata',ctr:'Dirisha',none:'Hakuna anayesubiri',call:'Ita anayefuata',rec:'Ita tena',done:'Tayari',no:'Hayupo',waiting:'wanasubiri',served:'wamehudumiwa'},
+da:{intro:'Tag et nummer som kunde, og kald det op som personale. Alle tre skærme følger med.',tCust:'Kunde',tScr:'Skærm',tStaff:'Personale',hCust:'Kundens telefon',hScr:'Skærm i venteværelset',hStaff:'Personalets skrivebord',scrNote:'Vis denne side på et tv eller en tablet, hvor folk venter.',biz:'Virksomhedens navn',undo:'Fortryd',reset:'Start forfra',demo:'Demo med eksempeldata. Den kører kun i denne browser.',sOn:'Lyd til',sOff:'Lyd fra',A:'Tal med en sygeplejerske',B:'Hent medicin',pick:'Hvad har du brug for i dag?',take:'Vælg én for at få et nummer.',yours:'Dit nummer',ahead:'foran dig',min:'min., cirka',wait:'Du kan godt gå ud. Hold siden åben.',leave:'Forlad køen',turn:'Det er din tur',goto:'Gå til skranke',thanks:'Tak for besøget',again:'Tag et nyt nummer',miss:'Vi kaldte på dig, men du var her ikke',now:'Betjenes nu',next:'De næste',ctr:'Skranke',none:'Ingen venter',call:'Kald næste',rec:'Kald igen',done:'Færdig',no:'Ikke mødt op',waiting:'venter',served:'betjent'}};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='foleni-demo-1',fresh=()=>({biz:'Tumaini Clinic',n:{A:23,B:7},q:['A22','B7','A23'],now:['A21','B6'],mine:null,st:'',ctr:0,served:25,hot:-1,lang:'en',snd:true});
+let S=fresh(),past=[],view='cust';
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.q))S={...fresh(),...d}}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let ac;const beep=()=>{if(!S.snd)return;try{ac??=new AudioContext();[660,880].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.2;o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5)})}catch{}};
+const act=f=>{past.push(JSON.stringify(S));if(past.length>30)past.shift();f();save();draw()};
+const close=(c,ok)=>{const x=S.now[c];if(!x)return;if(ok)S.served++;if(x===S.mine)S.st=ok?'done':'miss';S.now[c]=null;if(S.hot===c)S.hot=-1};
+const call=c=>{close(c,true);const x=S.q.shift();if(!x)return;S.now[c]=x;S.hot=c;if(x===S.mine){S.st='turn';S.ctr=c}beep()};
+function draw(){
+const t=T[S.lang],L=x=>t[x[0]];document.documentElement.lang=S.lang;
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+$('lang').value=S.lang;$('snd').textContent=S.snd?t.sOn:t.sOff;$('snd').setAttribute('aria-pressed',S.snd);
+if(document.activeElement!==$('biz'))$('biz').value=S.biz;
+document.querySelectorAll('.tabs button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===view);b.classList.toggle('dot',b.dataset.v==='cust'&&S.st==='turn'&&view!=='cust')});
+['cust','scr','staff'].forEach(v=>$(v).classList.toggle('on',v===view));
+const a=S.q.indexOf(S.mine),tick=`<div class="tick"><span>${t.yours}</span><span class="num">${S.mine}</span><span>${S.mine?L(S.mine):''}</span></div>`,again=`<button type="button" class="go push" data-a="new">${t.again}</button>`;
+$('phone').className=S.st==='turn'?'turn':'';
+$('phone').innerHTML=`<div class="bar">${esc(S.biz)}</div><div class="in">`+(
+!S.st?`<h2>${t.pick}</h2><p>${t.take}</p><button type="button" class="svc" data-a="A">${t.A}</button><button type="button" class="svc" data-a="B">${t.B}</button>`:
+S.st==='wait'?tick+`<div class="pair"><div><b>${a}</b>${t.ahead}</div><div><b>${Math.max(2,Math.ceil((a+1)*2))}</b>${t.min}</div></div><p>${t.wait}</p><button type="button" class="push" data-a="leave">${t.leave}</button>`:
+S.st==='turn'?`<h2>${t.turn}</h2>`+tick+`<p style="font-size:24px;font-weight:700">${t.goto} ${S.ctr+1}</p>`:
+`<h2>${S.st==='done'?t.thanks:t.miss}</h2>`+again)+'</div>';
+$('tv').innerHTML=`<div class="hd"><span>${esc(S.biz)}</span><span>${t.now}</span></div><div class="cnt">${S.now.map((x,i)=>`<div class="${S.hot===i?'hot':''}">${t.ctr} ${i+1}<span class="num">${x||'–'}</span></div>`).join('')}</div><div class="nx"><p>${t.next}</p><p>${S.q.length?S.q.slice(0,6).map(x=>`<span>${x}</span>`).join(''):`<span style="font-size:22px">${t.none}</span>`}</p></div>`;
+$('ctrs').innerHTML=S.now.map((x,i)=>`<div class="ctr"><div class="top"><b>${t.ctr} ${i+1}</b><span class="num">${x||'–'}</span></div><button type="button" class="go" id="c${i}" data-a="call" data-c="${i}" ${S.q.length?'':'disabled'}>${t.call}</button><div class="three">${[['rec',t.rec],['done',t.done],['no',t.no]].map(([k,l])=>`<button type="button" id="${k}${i}" data-a="${k}" data-c="${i}" ${x?'':'disabled'}>${l}</button>`).join('')}</div></div>`).join('');
+$('wait').textContent=`${S.q.length} ${t.waiting}, ${S.served} ${t.served}`;
+$('list').innerHTML=S.q.map(x=>`<li><b>${x}</b><span>${L(x)}</span></li>`).join('');
+$('undo').disabled=!past.length;
+}
+$('phone').onclick=e=>{const k=e.target.closest('button')?.dataset.a;if(!k)return;act(()=>{
+if(k==='A'||k==='B'){S.mine=k+ ++S.n[k];S.q.push(S.mine);S.st='wait'}
+else{S.q=S.q.filter(x=>x!==S.mine);S.mine=null;S.st=''}})};
+$('ctrs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=+b.dataset.c,k=b.dataset.a,id=b.id;
+if(k==='rec'){S.hot=c;save();draw();beep()}else act(()=>k==='call'?call(c):close(c,k==='done'));$(id)?.focus({preventScroll:true})};
+$('undo').onclick=()=>{const p=past.pop();if(p){const {lang,snd,biz}=S;S={...JSON.parse(p),lang,snd,biz};save();draw()}};
+$('reset').onclick=()=>act(()=>{const {lang,snd,biz}=S;S={...fresh(),lang,snd,biz}});
+$('biz').oninput=e=>{S.biz=e.target.value;save();draw()};
+$('lang').onchange=e=>{S.lang=e.target.value;save();draw()};
+$('snd').onclick=()=>{S.snd=!S.snd;save();draw();beep()};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;draw()}};
+addEventListener('storage',e=>{if(e.key===KEY){load();draw()}});
+load();draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice demo</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="demo.css">
+<style>
+.item { display: grid; grid-template-columns: 1fr 92px 110px 48px; gap: 8px; align-items: end; }
+.item button { padding: 0; font-size: 22px; }
+#paper { gap: 18px; } .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.total { font-size: 26px; font-weight: 700; border: 0; }
+@media (max-width: 480px) { .item { grid-template-columns: 1fr 1fr 48px; } .item label:first-child { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header><h1>Make an invoice</h1><p>Fill it in and see the invoice right away.</p></header>
+<main class="two">
+  <form class="panel noprint" id="form">
+    <div class="pair"><label>Your business <input id="from" maxlength="50"></label><label>Customer <input id="to" maxlength="50"></label></div>
+    <h2>Items</h2>
+    <div id="items" style="display:grid;gap:12px"></div>
+    <button type="button" id="more">Add an item</button>
+    <div class="pair"><label>Currency <select id="cur"><option>TSh</option><option>KSh</option><option>DKK</option><option>EUR</option><option>USD</option></select></label><label>VAT % <input id="vat" type="number" min="0" max="100" step="any"></label></div>
+    <div class="pair"><label>Invoice number <input id="no" maxlength="20"></label><label>Pay within (days) <input id="days" type="number" min="0" max="365" step="1"></label></div>
+    <button type="button" id="reset">Start over</button>
+  </form>
+  <section style="display:grid;gap:16px">
+    <div class="panel" id="paper"></div>
+    <div class="wrap noprint"><a class="btn main" id="send" target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" id="print">Print or save as PDF</button></div>
+  </section>
+</main>
+<footer><span>Early demo with sample data. It is saved in this browser only.</span><a href="index.html">Back to Paul Chettoh</a></footer>
+<script>
+const $ = id => document.getElementById(id);
+const fresh = () => ({ from: 'Neema Tailoring', to: 'Juma Hotel', cur: 'TSh', vat: 18, no: '2026-014', days: 14, items: [{ n: 'Curtains, 2 m', q: 6, p: 45000 }, { n: 'Table cloth', q: 10, p: 18000 }] });
+let S = fresh();
+try { const d = JSON.parse(localStorage.getItem('demo-invoice')); if (d && Array.isArray(d.items)) S = { ...fresh(), ...d }; } catch {}
+const money = n => (Math.round(n * 100) / 100).toLocaleString('en-US') + ' ' + S.cur;
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const row = (a, b, c) => { const r = el('div', 'line ' + (c || '')); r.append(el('span', '', a), el('span', '', b)); return r; };
+const day = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+function paper() {
+  try { localStorage.setItem('demo-invoice', JSON.stringify(S)); } catch {}
+  const items = S.items.filter(i => i.n.trim() || i.p), sum = items.reduce((a, i) => a + i.q * i.p, 0), vat = sum * S.vat / 100, now = new Date(), due = new Date(now); due.setDate(due.getDate() + S.days);
+  const top = el('div', 'top'), l = el('div'), r = el('div'); l.append(el('h2', '', S.from || 'Your business'), el('p', 'soft', 'Invoice ' + S.no)); r.append(el('p', 'soft', 'Date: ' + day(now)), el('p', 'soft', 'Pay before: ' + day(due))); top.append(l, r);
+  const to = el('p', '', 'To: '); to.append(el('b', '', S.to || 'Customer'));
+  const list = el('div'); list.append(...items.map(i => row(i.q + ' × ' + (i.n || 'Item'), money(i.q * i.p))));
+  if (S.vat) list.append(row('Before VAT', money(sum)), row('VAT ' + S.vat + '%', money(vat)));
+  list.append(row('To pay', money(sum + vat), 'total'));
+  $('paper').replaceChildren(top, to, list);
+  $('send').href = 'https://wa.me/?text=' + encodeURIComponent(`Invoice ${S.no} from ${S.from}\nTo: ${S.to}\n\n` + items.map(i => `${i.q} x ${i.n} = ${money(i.q * i.p)}`).join('\n') + (S.vat ? `\nVAT ${S.vat}%: ${money(vat)}` : '') + `\n\nTo pay: ${money(sum + vat)}\nBefore: ${day(due)}\nThank you!`);
+}
+function form() {
+  for (const k of ['from', 'to', 'cur', 'vat', 'no', 'days']) $(k).value = S[k];
+  $('items').replaceChildren(...S.items.map((it, i) => {
+    const r = el('div', 'item'), f = (t, k, num) => { const l = el('label', '', t), n = el('input'); n.id = k + i; n.value = it[k]; if (num) { n.type = 'number'; n.min = 0; n.step = 'any'; } else n.maxLength = 60; n.oninput = () => { it[k] = num ? Math.max(0, +n.value || 0) : n.value; paper(); }; l.append(n); return l; };
+    const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + (it.n || 'item')); x.disabled = S.items.length < 2; x.onclick = () => { S.items.splice(i, 1); form(); };
+    r.append(f('Item', 'n'), f('Number', 'q', 1), f('Price each', 'p', 1), x); return r;
+  })); paper();
+}
+for (const k of ['from', 'to', 'no', 'cur']) $(k).oninput = e => { S[k] = e.target.value; paper(); };
+for (const k of ['vat', 'days']) $(k).oninput = e => { S[k] = Math.min(365, Math.max(0, +e.target.value || 0)); paper(); };
+$('more').onclick = () => { S.items.push({ n: '', q: 1, p: 0 }); form(); $('n' + (S.items.length - 1)).focus(); };
+$('reset').onclick = () => { S = fresh(); form(); }; $('print').onclick = () => window.print(); $('form').onsubmit = e => e.preventDefault();
+form();
+</script>
+</body>
+</html>

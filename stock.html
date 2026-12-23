@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock app demo</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600;700&display=swap">
+<style>
+:root { --beige: #efe4d2; --cream: #fbf7ef; --caramel: #d9a566; --olive: #4a5a3c; --brown: #2b1f18; --line: #dccdb4; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--beige); color: var(--brown); font: 18px/1.5 "DM Sans", sans-serif; }
+h1, h2 { font-family: "DM Serif Display", serif; font-weight: 400; line-height: 1.1; margin: 0; }
+h1 { font-size: 44px; } h2 { font-size: 28px; }
+header, main, footer { padding: 24px max(20px, calc((100% - 1000px) / 2)); }
+header { background: var(--olive); color: var(--cream); padding-block: 32px; }
+header p { margin: 6px 0 0; }
+main { display: grid; grid-template-columns: 1fr 320px; gap: 28px; align-items: start; padding-block: 32px; }
+section, form { background: var(--cream); border-radius: 20px; padding: 24px; }
+form { display: grid; gap: 14px; }
+label { display: grid; gap: 4px; font-weight: 600; font-size: 16px; }
+input { width: 100%; min-height: 48px; padding: 0 14px; border: 2px solid var(--brown); border-radius: 12px; background: white; color: var(--brown); font: 17px "DM Sans", sans-serif; }
+button { min-height: 48px; padding: 0 18px; border: 2px solid var(--brown); border-radius: 12px; background: transparent; color: var(--brown); font: 700 17px "DM Sans", sans-serif; cursor: pointer; }
+.main { background: var(--olive); border-color: var(--olive); color: var(--cream); }
+:focus-visible { outline: 3px solid var(--caramel); outline-offset: 2px; }
+.sum { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 14px; }
+ul { list-style: none; margin: 14px 0 0; padding: 0; }
+li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+li b { overflow-wrap: anywhere; } li small { display: block; color: #5c4a3d; font-size: 15px; }
+.count { display: flex; align-items: center; gap: 8px; }
+.count button { width: 48px; padding: 0; font-size: 22px; }
+.count output { width: 56px; padding: 6px 0; text-align: center; font-weight: 700; border-radius: 10px; }
+.low output { background: var(--caramel); }
+.x { border: 0; padding: 0 6px; text-decoration: underline; font-size: 15px; font-weight: 600; }
+#note { min-height: 27px; margin: 12px 0 0; font-weight: 600; }
+footer { background: var(--brown); color: var(--cream); display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; } footer a { color: inherit; }
+@media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { li { grid-template-columns: 1fr auto; row-gap: 6px; } li .x { grid-column: 2; min-height: 32px; justify-self: end; } section, form { padding: 20px 16px; } }
+</style>
+</head>
+<body>
+<header><h1>My shop's stock</h1><p>Tap + and − when you sell or buy. Low items are marked in orange.</p></header>
+<main>
+  <section>
+    <div class="sum"><h2 id="sum" aria-live="polite"></h2><button type="button" class="main" id="copy">Copy shopping list</button></div>
+    <input id="find" type="search" placeholder="Search products" aria-label="Search products">
+    <ul id="list"></ul>
+    <p id="empty" hidden>No products found.</p>
+    <p id="note" role="status"></p>
+    <button type="button" id="undo" hidden>Undo remove</button>
+  </section>
+  <form id="add">
+    <h2>Add a product</h2>
+    <label>Product name <input id="name" maxlength="40" required></label>
+    <label>How many do you have? <input id="qty" type="number" min="0" max="99999" step="1" value="10" required></label>
+    <label>Warn me when I have <input id="low" type="number" min="0" max="99999" step="1" value="5" required></label>
+    <button class="main">Add product</button>
+    <button type="button" id="reset">Start over</button>
+  </form>
+</main>
+<footer><span>Demo with sample products. It is saved in this browser only.</span><a href="index.html">Back to Paul Chettoh</a></footer>
+<script>
+const $ = id => document.getElementById(id);
+const sample = () => [
+  { name: 'Sugar, 1 kg', qty: 6, low: 8 },
+  { name: 'Cooking oil, 1 L', qty: 3, low: 8 },
+  { name: 'Rice, 5 kg', qty: 24, low: 10 },
+  { name: 'Soap bars', qty: 41, low: 15 },
+  { name: 'Tea bags', qty: 18, low: 6 }
+];
+let items = sample(), removed = null;
+try { const saved = JSON.parse(localStorage.getItem('easeman-stock')); if (Array.isArray(saved)) items = saved; } catch {}
+
+function draw() {
+  try { localStorage.setItem('easeman-stock', JSON.stringify(items)); } catch {}
+  const word = $('find').value.trim().toLowerCase();
+  $('list').replaceChildren();
+  let shown = 0;
+  items.forEach((item, i) => {
+    if (!item.name.toLowerCase().includes(word)) return;
+    shown++;
+    const li = document.createElement('li');
+    li.className = item.qty <= item.low ? 'low' : '';
+    li.innerHTML = '<div><b></b><small></small></div><div class="count"><button type="button">−</button><output></output><button type="button">+</button></div><button type="button" class="x">Remove</button>';
+    li.querySelector('b').textContent = item.name;
+    li.querySelector('small').textContent = 'Warning at ' + item.low;
+    li.querySelector('output').textContent = item.qty;
+    const [less, more, x] = li.querySelectorAll('button');
+    less.id = 'l' + i; more.id = 'm' + i;
+    less.setAttribute('aria-label', 'Remove one ' + item.name);
+    more.setAttribute('aria-label', 'Add one ' + item.name);
+    less.onclick = () => { item.qty = Math.max(0, item.qty - 1); draw(); $('l' + i).focus(); };
+    more.onclick = () => { item.qty++; draw(); $('m' + i).focus(); };
+    x.onclick = () => { removed = [i, item]; items.splice(i, 1); $('note').textContent = item.name + ' removed.'; draw(); };
+    $('list').append(li);
+  });
+  const low = items.filter(x => x.qty <= x.low).length;
+  $('sum').textContent = low ? low + (low === 1 ? ' product to buy' : ' products to buy') : 'Nothing to buy';
+  $('copy').disabled = !low; $('empty').hidden = shown > 0; $('undo').hidden = !removed;
+}
+$('find').oninput = draw;
+$('undo').onclick = () => { items.splice(removed[0], 0, removed[1]); removed = null; $('note').textContent = ''; draw(); };
+$('reset').onclick = () => { items = sample(); removed = null; $('find').value = ''; $('note').textContent = ''; draw(); };
+$('add').onsubmit = e => {
+  e.preventDefault();
+  const name = $('name').value.trim(); if (!name) return;
+  items.push({ name, qty: +$('qty').value, low: +$('low').value });
+  $('name').value = ''; $('find').value = ''; $('note').textContent = name + ' added.'; draw(); $('name').focus();
+};
+$('copy').onclick = async () => {
+  const text = 'To buy:\n' + items.filter(x => x.qty <= x.low).map(x => '- ' + x.name + ' (' + x.qty + ' left)').join('\n');
+  try { await navigator.clipboard.writeText(text); $('note').textContent = 'Copied. Paste it in WhatsApp.'; }
+  catch { $('note').textContent = text; }
+};
+draw();
+</script>
+</body>
+</html>

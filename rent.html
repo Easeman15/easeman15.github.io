@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rent reminder demo</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="demo.css">
+<style>
+main { grid-template-columns: minmax(0, 1fr) 320px; } .sum { display: grid; gap: 8px; }
+.bar { height: 18px; border-radius: 9px; background: #6b7a5c; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--caramel); transition: width .4s; }
+.home { background: var(--cream); border-radius: 20px; padding: 20px; display: grid; gap: 12px; } .home .head { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.tag { flex: none; padding: 4px 14px; border-radius: 20px; font-weight: 700; font-size: 16px; background: var(--line); } .late .tag { background: #b5573c; color: #fff; } .paid .tag { background: var(--olive); color: var(--cream); } .soon .tag { background: var(--caramel); }
+.x { border: 0; text-decoration: underline; padding: 8px 4px; font-weight: 600; font-size: 16px; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } } @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<header><h1>Rent this month</h1><div class="sum"><p id="got"></p><div class="bar"><i id="fill"></i></div></div></header>
+<main>
+  <section style="display:grid;gap:16px"><div id="list" style="display:grid;gap:16px"></div><p class="say" id="note" role="status"></p><div><button type="button" id="undo" hidden>Undo remove</button></div></section>
+  <form class="panel" id="add"><h2>Add a tenant</h2>
+    <label>Name <input id="aN" maxlength="40" required></label><label>Home <input id="aH" maxlength="40" required placeholder="Room 4"></label>
+    <div class="pair"><label>Rent <input id="aR" type="number" min="0" step="any" required></label><label>Due day <input id="aD" type="number" min="1" max="28" step="1" value="1" required></label></div>
+    <label>WhatsApp number (optional) <input id="aP" inputmode="tel" placeholder="255 700 000 000"></label>
+    <button class="main">Add tenant</button><label>Currency <select id="cur"><option>TSh</option><option>KSh</option><option>DKK</option><option>EUR</option><option>USD</option></select></label><button type="button" id="reset">Start over</button></form>
+</main>
+<footer><span>Early demo with sample data. It is saved in this browser only.</span><a href="index.html">Back to Paul Chettoh</a></footer>
+<script>
+const $ = id => document.getElementById(id), now = new Date(), today = now.getDate(), month = now.getFullYear() + '-' + (now.getMonth() + 1);
+const near = n => Math.min(28, Math.max(1, today + n));
+const fresh = () => ({ cur: 'TSh', next: 4, t: [{ id: 1, n: 'Juma', h: 'Room 1', r: 250000, d: near(-6), p: '', paid: '' }, { id: 2, n: 'Rehema', h: 'Room 2', r: 300000, d: near(3), p: '', paid: '' }, { id: 3, n: 'Daniel', h: 'Small house', r: 450000, d: near(-8), p: '', paid: month }] });
+let S = fresh(), gone = null;
+try { const d = JSON.parse(localStorage.getItem('demo-rent')); if (d && Array.isArray(d.t)) S = { ...fresh(), ...d }; } catch {}
+const money = n => (Math.round(n * 100) / 100).toLocaleString('en-US') + ' ' + S.cur;
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const dd = n => n === 1 ? '1 day' : n + ' days';
+const nth = n => n + (n > 3 && n < 21 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function draw() {
+  try { localStorage.setItem('demo-rent', JSON.stringify(S)); } catch {}
+  const all = S.t.reduce((a, x) => a + x.r, 0), got = S.t.filter(x => x.paid === month).reduce((a, x) => a + x.r, 0);
+  $('got').textContent = money(got) + ' paid of ' + money(all); $('fill').style.width = (all ? got / all * 100 : 0) + '%'; $('cur').value = S.cur;
+  $('list').replaceChildren(...S.t.map((x, i) => {
+    const paid = x.paid === month, late = today - x.d, c = paid ? 'paid' : late > 0 ? 'late' : 'soon', b = el('article', 'home ' + c), h = el('div', 'head'), l = el('div');
+    l.append(el('h3', '', x.n), el('p', 'soft', x.h + ', due on the ' + nth(x.d))); h.append(l, el('span', 'tag', paid ? 'Paid' : late > 0 ? dd(late) + ' late' : late === 0 ? 'Due today' : 'In ' + dd(-late)));
+    const w = el('div', 'wrap'), p = el('button', paid ? '' : 'main', paid ? 'Not paid' : 'Mark as paid'); p.id = 'p' + x.id; p.setAttribute('aria-label', (paid ? 'Not paid: ' : 'Mark as paid: ') + x.n); p.onclick = () => { x.paid = paid ? '' : month; draw(); $('p' + x.id).focus(); }; w.append(p);
+    if (!paid) { const a = el('a', 'btn', 'Send reminder'); a.target = '_blank'; a.rel = 'noopener'; a.href = 'https://wa.me/' + x.p.replace(/\D/g, '') + '?text=' + encodeURIComponent(`Hi ${x.n}, a friendly reminder: the rent for ${x.h} (${money(x.r)}) ${late > 0 ? 'was due on the ' + nth(x.d) : late === 0 ? 'is due today' : 'is due on the ' + nth(x.d)}. If you have already paid, please ignore this. Thank you!`); w.append(a); }
+    const r = el('button', 'x', 'Remove'); r.setAttribute('aria-label', 'Remove ' + x.n); r.onclick = () => { gone = [i, x]; S.t.splice(i, 1); $('note').textContent = x.n + ' removed.'; draw(); }; w.append(r);
+    b.append(h, el('p', '', money(x.r)), w); return b;
+  }));
+  $('undo').hidden = !gone;
+}
+$('add').onsubmit = e => { e.preventDefault(); const n = $('aN').value.trim(); if (!n) return; S.t.push({ id: S.next++, n, h: $('aH').value.trim(), r: +$('aR').value, d: +$('aD').value, p: $('aP').value, paid: '' }); for (const k of ["aN", "aH", "aR", "aP"]) $(k).value = ""; $("aD").value = 1; $('note').textContent = n + ' added.'; draw(); };
+$('undo').onclick = () => { S.t.splice(gone[0], 0, gone[1]); gone = null; $('note').textContent = ''; draw(); };
+$('cur').onchange = e => { S.cur = e.target.value; draw(); };
+$('reset').onclick = () => { S = fresh(); gone = null; $('note').textContent = ''; draw(); };
+draw();
+</script>
+</body>
+</html>
